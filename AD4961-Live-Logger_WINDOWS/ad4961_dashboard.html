@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AD-4961 Check Weigher</title>
+<style>
+  body { margin: 0; background:#0b0f13; color:#e6e9ee; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; padding: 14px 16px; border-bottom: 1px solid #1b2028; position: sticky; top: 0; background:#0b0f13; z-index: 2; }
+  .brand { font-weight: 800; letter-spacing: 0.08em; }
+  .actions { display:flex; gap: 10px; align-items:center; }
+  .btn { background:#141a22; color:#e6e9ee; border:1px solid #2a313c; padding:8px 12px; border-radius:8px; cursor:pointer; font-family:inherit; }
+  .btn:hover { background:#1b232e; }
+  .muted { color:#8a93a3; font-size: 12px; }
+  .status { font-size: 11px; padding: 6px 8px; border-radius: 999px; border: 1px solid #2a313c; background:#11161d; }
+  .status.ok { color:#a6f0c6; border-color:#2a5c3a; background:#0f2418; }
+  .status.bad { color:#ffd2a6; border-color:#5c3a2a; background:#24140f; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 12px; max-width: 1200px; margin: 0 auto; }
+  @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .card { background:#11161d; border:1px solid #1f2732; border-radius: 12px; padding: 12px; }
+  .card h2 { margin: 0 0 8px; font-size: 14px; color:#c7cdd6; }
+  img { width: 100%; height: auto; border-radius: 8px; background:#0b0f13; display:block; }
+  .kpis { display:flex; gap: 10px; flex-wrap: wrap; }
+  .kpi { background:#141a22; border:1px solid #232b37; padding:10px 12px; border-radius: 10px; min-width: 120px; }
+  .kpi .label { font-size: 11px; color:#8a93a3; }
+  .kpi .value { font-size: 18px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">AD-4961 · live</div>
+  <div class="actions">
+    <span class="muted" id="clock"></span>
+    <button class="btn" id="csvBtn">Download CSV</button>
+    <button class="btn" id="refreshBtn">Refresh</button>
+    <span class="status" id="commStatus">comm ?</span>
+  </div>
+</div>
+<div class="grid">
+  <!-- <div class="card_chart">
+    <h2>weight reading</h2>
+    <img id="weightImg" src="AD4961 Data/weight_reading.png" />
+  </div>
+  <div class="card_chart">
+    <h2>rejects count</h2>
+    <img id="rejectsImg" src="AD4961 Data/rejects_count.png" />
+  </div>
+  <div class="card_chart">
+    <h2>underweight</h2>
+    <img id="underweightImg" src="AD4961 Data/under_weight.png" />
+  </div> -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>live</h2>
+    <div class="kpis" id="kpis">
+      <div class="kpi"><div class="label">weight</div><div class="value" id="kv-weight">-</div></div>
+      <div class="kpi"><div class="label">total</div><div class="value" id="kv-total">-</div></div>
+      <div class="kpi"><div class="label">over</div><div class="value" id="kv-over">-</div></div>
+      <div class="kpi"><div class="label">under</div><div class="value" id="kv-under">-</div></div>
+      <div class="kpi"><div class="label">shift rejects</div><div class="value" id="kv-shift">-</div></div>
+    </div>
+  </div>
+</div>
+<script>
+  const clock = document.getElementById('clock');
+  const kvWeight = document.getElementById('kv-weight');
+  const kvTotal = document.getElementById('kv-total');
+  const kvOver = document.getElementById('kv-over');
+  const kvUnder = document.getElementById('kv-under');
+  const kvShift = document.getElementById('kv-shift');
+  const csvBtn = document.getElementById('csvBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const commEl = document.getElementById('commStatus');
+
+  function applyComm(value) {
+    if (!commEl) return;
+    const ok = !!value;
+    commEl.textContent = ok ? 'comm ok' : 'comm bad';
+    commEl.classList.toggle('ok', ok);
+    commEl.classList.toggle('bad', !ok);
+  }
+
+  function tick() {
+    const now = new Date();
+    clock.textContent = now.toLocaleString();
+  }
+  async function loadState() {
+    try {
+      const res = await fetch('AD4961 Data/state.json', {cache:'no-store'});
+      if (!res.ok) return;
+      const data = await res.json();
+      kvWeight.textContent = data.weight_kg ?? '-';
+      kvTotal.textContent = data.total ?? '-';
+      kvOver.textContent = data.over_rejects_count ?? '-';
+      kvUnder.textContent = data.under_rejects_count ?? '-';
+      kvShift.textContent = data.shift_total_rejects ?? '-';
+      applyComm(data.comm_ok);
+      const ts = Date.now();
+      // document.getElementById('weightImg').src = 'AD4961 Data/weight_reading.png?ts=' + ts;
+      // document.getElementById('rejectsImg').src = 'AD4961 Data/rejects_count.png?ts=' + ts;
+      // document.getElementById('underweightImg').src = 'AD4961 Data/under_weight.png?ts=' + ts;
+    } catch (e) {
+      // ignore transient read errors
+    }
+  }
+  csvBtn.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = 'report.csv';
+    a.download = 'check weigher report.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  });
+  refreshBtn.addEventListener('click', () => {
+    loadState();
+    tick();
+  });
+  tick();
+  loadState();
+  setInterval(() => { tick(); loadState(); }, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "ip": "192.168.0.1",
+  "port": 502,
+  "device_id": 1,
+  "poll_seconds": 1,
+  "shift_start": "07:00",
+  "shift_end": "15:30",
+  "export_dir": "C:\\ad4961_logs",
+  "REG_TOTAL": 44,
+  "REG_OVER": 48,
+  "REG_UNDER": 50,
+  "REG_WEIGHT": 60,
+  "recipe_name": "",
+  "alert_email": "",
+  "smtp_server": "",
+  "smtp_port": "",
+  "smtp_user": "",
+  "smtp_password": "",
+  "over_threshold": null,
+  "under_threshold": null
+}
